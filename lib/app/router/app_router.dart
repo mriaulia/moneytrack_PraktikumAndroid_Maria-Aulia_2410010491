@@ -1,7 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import '../../features/dashboard/presentation/db_smoke_test_screen.dart';
 
+/// Semua definisi route aplikasi.
+///
+/// Blueprint §6: 5 tab utama -> Home, Transactions, Budget, Reports, Profile.
+/// Menggunakan StatefulShellRoute supaya tiap tab punya
+/// navigation stack sendiri (misal: buka detail transaksi, pindah tab,
+/// balik lagi -> tetap di detail transaksi).
 final appRouter = GoRouter(
   initialLocation: Routes.home,
   routes: [
@@ -13,7 +18,10 @@ final appRouter = GoRouter(
           routes: [
             GoRoute(
               path: Routes.home,
-              builder: (_, __) => const DbSmokeTestScreen(),
+              builder: (_, __) => const PlaceholderScreen(
+                title: 'Home',
+                icon: Icons.home,
+              ),
             ),
           ],
         ),
@@ -66,6 +74,7 @@ final appRouter = GoRouter(
   ],
 );
 
+/// Konstanta path route -> hindari hardcode string di banyak tempat.
 class Routes {
   Routes._();
 
@@ -76,10 +85,18 @@ class Routes {
   static const String profile = '/profile';
 }
 
+/// App shell dengan bottom navigation.
+///
+/// StatefulShellRoute.indexedStack memberi kita `StatefulNavigationShell`
+/// yang bisa `.goBranch(index)` - inilah yang menghubungkan BottomNav
+/// ke navigasi nested.
 class AppShell extends StatelessWidget {
   final StatefulNavigationShell navigationShell;
 
-  const AppShell({super.key, required this.navigationShell});
+  const AppShell({
+    super.key,
+    required this.navigationShell,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -88,6 +105,8 @@ class AppShell extends StatelessWidget {
       bottomNavigationBar: NavigationBar(
         selectedIndex: navigationShell.currentIndex,
         onDestinationSelected: (index) {
+          // initialLocation=true jika user menekan tab yang sedang aktif
+          // -> reset ke root branch
           navigationShell.goBranch(
             index,
             initialLocation: index == navigationShell.currentIndex,
@@ -125,6 +144,7 @@ class AppShell extends StatelessWidget {
   }
 }
 
+/// Placeholder sementara - akan diganti per fitur di pertemuan berikutnya.
 class PlaceholderScreen extends StatelessWidget {
   final String title;
   final IconData icon;
