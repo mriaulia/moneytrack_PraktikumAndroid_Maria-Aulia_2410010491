@@ -3,7 +3,7 @@
 - **Nama:** Maria Aulia
 - **NPM:** 2410010491
 - **Kelas:** 5E REG TI BJM
-- **Program Studi:** Teknik Informatika — UNISKA Muhammad Arsyad Al Banjari
+- **Program Studi:** Teknik Informatika — Universitas Islam Kalimantan Muhammad Arsyad Al Banjari 
 
 ---
 
