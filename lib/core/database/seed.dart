@@ -1,10 +1,8 @@
-import 'package:drift/drift.dart';
-import 'package:uuid/uuid.dart';
 import 'app_database.dart';
 
 /// Data kategori bawaan MoneyTrack.
-/// Akan dipakai di Pertemuan 2 saat user membuat workspace baru.
-const _defaultCategories = <({String name, String type, String icon})>[
+/// Akan diaktifkan di Pertemuan 3 saat tabel `categories` dibuat.
+const defaultCategories = <({String name, String type, String icon})>[
   // Expense (pengeluaran)
   (name: 'Makan & Minum', type: 'expense', icon: 'restaurant'),
   (name: 'Transportasi', type: 'expense', icon: 'directions_car'),
@@ -23,29 +21,24 @@ const _defaultCategories = <({String name, String type, String icon})>[
   (name: 'Lain-lain', type: 'income', icon: 'more_horiz'),
 ];
 
-/// Membuat kategori bawaan untuk sebuah workspace.
-///
-/// WAJIB dipanggil di dalam `db.transaction(() async { ... })`
-/// bersamaan dengan insert workspace, supaya kalau gagal
-/// tidak menyisakan workspace tanpa kategori.
-///
-/// Return: jumlah kategori yang dibuat.
+/// Placeholder sementara untuk Pertemuan 2.
+/// Di Pertemuan 3, uncomment kembali logika insert `db.categories` di bawah.
 Future<int> seedDefaultCategories(
   AppDatabase db,
   String workspaceId,
 ) async {
-  const uuid = Uuid();
-  for (final cat in _defaultCategories) {
-    await db.into(db.categories).insert(
-          CategoriesCompanion.insert(
-            id: uuid.v4(),
-            workspaceId: workspaceId,
-            name: cat.name,
-            type: cat.type,
-            icon: Value(cat.icon),
-            isSystem: const Value(true),
-          ),
-        );
-  }
-  return _defaultCategories.length;
+  // const uuid = Uuid();
+  // for (final cat in defaultCategories) {
+  //   await db.into(db.categories).insert(
+  //         CategoriesCompanion.insert(
+  //           id: uuid.v4(),
+  //           workspaceId: workspaceId,
+  //           name: cat.name,
+  //           type: cat.type,
+  //           icon: Value(cat.icon),
+  //           isSystem: const Value(true),
+  //         ),
+  //       );
+  // }
+  return 0;
 }
