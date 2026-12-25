@@ -2,6 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/accounts/presentation/account_form_screen.dart';
+import '../../features/accounts/presentation/account_list_screen.dart';
+import '../../features/categories/presentation/category_form_screen.dart';
+import '../../features/categories/presentation/category_list_screen.dart';
+import '../../features/categories/presentation/tag_management_screen.dart';
 import '../../features/dashboard/presentation/home_screen.dart';
 import '../../features/dashboard/presentation/placeholder_screen.dart';
 import '../../features/onboarding/presentation/splash_screen.dart';
@@ -29,6 +34,12 @@ class Routes {
   static const String budget = '/budget';
   static const String reports = '/reports';
   static const String profile = '/profile';
+
+  static const String accounts = '/accounts';
+  static const String accountNew = '/accounts/new';
+  static const String categories = '/categories';
+  static const String categoryNew = '/categories/new';
+  static const String tags = '/tags';
 }
 
 final routerProvider = Provider<GoRouter>((ref) {
@@ -99,6 +110,42 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: Routes.createWorkspace,
         builder: (_, __) => const CreateWorkspaceScreen(),
+      ),
+      GoRoute(
+        path: Routes.accounts,
+        builder: (_, __) => const AccountListScreen(),
+        routes: [
+          GoRoute(
+            path: 'new',
+            builder: (_, __) => const AccountFormScreen(),
+          ),
+          GoRoute(
+            path: ':id/edit',
+            builder: (_, state) =>
+                AccountFormScreen(accountId: state.pathParameters['id']),
+          ),
+        ],
+      ),
+      GoRoute(
+        path: Routes.categories,
+        builder: (_, __) => const CategoryListScreen(),
+        routes: [
+          GoRoute(
+            path: 'new',
+            builder: (_, state) => CategoryFormScreen(
+              initialType: state.uri.queryParameters['type'],
+            ),
+          ),
+          GoRoute(
+            path: ':id/edit',
+            builder: (_, state) =>
+                CategoryFormScreen(categoryId: state.pathParameters['id']),
+          ),
+        ],
+      ),
+      GoRoute(
+        path: Routes.tags,
+        builder: (_, __) => const TagManagementScreen(),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) =>
