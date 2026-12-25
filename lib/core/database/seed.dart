@@ -1,9 +1,10 @@
+import 'package:drift/drift.dart';
+import 'package:uuid/uuid.dart';
+
 import 'app_database.dart';
 
-/// Data kategori bawaan MoneyTrack.
-/// Akan diaktifkan di Pertemuan 3 saat tabel `categories` dibuat.
 const defaultCategories = <({String name, String type, String icon})>[
-  // Expense (pengeluaran)
+  // --- Expense ---
   (name: 'Makan & Minum', type: 'expense', icon: 'restaurant'),
   (name: 'Transportasi', type: 'expense', icon: 'directions_car'),
   (name: 'Belanja', type: 'expense', icon: 'shopping_bag'),
@@ -12,8 +13,7 @@ const defaultCategories = <({String name, String type, String icon})>[
   (name: 'Kesehatan', type: 'expense', icon: 'local_hospital'),
   (name: 'Pendidikan', type: 'expense', icon: 'school'),
   (name: 'Lain-lain', type: 'expense', icon: 'more_horiz'),
-
-  // Income (pemasukan)
+  // --- Income ---
   (name: 'Gaji', type: 'income', icon: 'payments'),
   (name: 'Bonus', type: 'income', icon: 'redeem'),
   (name: 'Investasi', type: 'income', icon: 'trending_up'),
@@ -21,24 +21,41 @@ const defaultCategories = <({String name, String type, String icon})>[
   (name: 'Lain-lain', type: 'income', icon: 'more_horiz'),
 ];
 
-/// Placeholder sementara untuk Pertemuan 2.
-/// Di Pertemuan 3, uncomment kembali logika insert `db.categories` di bawah.
 Future<int> seedDefaultCategories(
   AppDatabase db,
   String workspaceId,
 ) async {
-  // const uuid = Uuid();
-  // for (final cat in defaultCategories) {
-  //   await db.into(db.categories).insert(
-  //         CategoriesCompanion.insert(
-  //           id: uuid.v4(),
-  //           workspaceId: workspaceId,
-  //           name: cat.name,
-  //           type: cat.type,
-  //           icon: Value(cat.icon),
-  //           isSystem: const Value(true),
-  //         ),
-  //       );
-  // }
-  return 0;
+  final uuid = const Uuid();
+  final now = DateTime.now();
+  for (final cat in defaultCategories) {
+    await db.into(db.categories).insert(
+          CategoriesCompanion.insert(
+            id: uuid.v4(),
+            workspaceId: workspaceId,
+            name: cat.name,
+            type: cat.type,
+            icon: Value(cat.icon),
+            isSystem: const Value(true),
+            createdAt: now,
+          ),
+        );
+  }
+  return defaultCategories.length;
+}
+
+Future<bool> hasCategories(AppDatabase db, String workspaceId) async {
+  final count = await (db.selectOnly(db.categories)
+        ..addColumns([db.categories.id.count()])
+        ..where(db.categories.workspaceId.equals(workspaceId)))
+      .map((row) => row.read(db.categories.id.count()))
+      .getSingle();
+  return (count ?? 0) > 0;
+}
+
+Future<int> ensureCategoriesSeeded(
+  AppDatabase db,
+  String workspaceId,
+) async {
+  if (await hasCategories(db, workspaceId)) return 0;
+  return seedDefaultCategories(db, workspaceId);
 }

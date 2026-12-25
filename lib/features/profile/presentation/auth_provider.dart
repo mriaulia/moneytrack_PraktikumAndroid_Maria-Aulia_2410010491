@@ -83,12 +83,15 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
   }
 
   Future<void> unlockWithProfile(AppProfile profile) async {
-    ref.read(sessionProvider.notifier).setProfile(profile);
     final wsRepo = ref.read(workspaceRepositoryProvider);
     final workspaces = await wsRepo.forProfile(profile.id);
+    final notifier = ref.read(sessionProvider.notifier);
+
+    notifier.setProfile(profile);
     if (workspaces.isNotEmpty) {
-      ref.read(sessionProvider.notifier).setWorkspace(workspaces.first);
+      notifier.setWorkspace(workspaces.first);
     }
+    ref.invalidateSelf();
   }
 
   Future<AppProfile> createProfileAndLogin({

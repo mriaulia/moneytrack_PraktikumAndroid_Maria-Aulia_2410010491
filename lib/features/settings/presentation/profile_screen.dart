@@ -1,15 +1,72 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/security/biometric_service.dart';
+import '../../../core/security/secure_storage.dart';
 import '../../profile/data/profile_repository.dart';
 import '../../profile/presentation/auth_provider.dart';
 
-class ProfileScreen extends ConsumerWidget {
+class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
+
+  @override
+  ConsumerState<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends ConsumerState<ProfileScreen> {
+  bool _biometricSupported = false;
+  bool _biometricEnabled = false;
+  bool _loadingBiometric = true;
+  String? _loadedProfileId;
+
+  Future<void> _loadBiometricStatus(String profileId) async {
+    final bio = ref.read(biometricServiceProvider);
+    final storage = ref.read(secureStorageProvider);
+
+    final supported = await bio.isAvailable();
+    final enabled = supported ? await storage.isBiometricEnabled(profileId) : false;
+
+    if (!mounted) return;
+    setState(() {
+      _loadedProfileId = profileId;
+      _biometricSupported = supported;
+      _biometricEnabled = enabled;
+      _loadingBiometric = false;
+    });
+  }
+
+  Future<void> _toggleBiometric(String profileId, bool value) async {
+    final bio = ref.read(biometricServiceProvider);
+    final storage = ref.read(secureStorageProvider);
+
+    if (value) {
+      final ok = await bio.authenticate(
+        reason: 'Aktifkan kunci biometrik untuk MoneyTrack',
+      );
+      if (!ok) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Verifikasi biometrik gagal atau dibatalkan')),
+          );
+        }
+        return;
+      }
+    }
+
+    await storage.setBiometricEnabled(profileId, value);
+    if (!mounted) return;
+    setState(() => _biometricEnabled = value);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          value ? 'Biometrik diaktifkan' : 'Biometrik dinonaktifkan',
+        ),
+      ),
+    );
+  }
 
   Future<void> _showChangePinDialog(
     BuildContext context,
-    WidgetRef ref,
     String profileId,
   ) async {
     final oldCtrl = TextEditingController();
@@ -73,9 +130,15 @@ class ProfileScreen extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final session = ref.watch(sessionProvider);
     final profile = session.activeProfile;
+
+    if (profile != null && _loadedProfileId != profile.id) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _loadBiometricStatus(profile.id);
+      });
+    }
 
     return Scaffold(
       appBar: AppBar(title: const Text('Profil & Keamanan')),
@@ -87,12 +150,27 @@ class ProfileScreen extends ConsumerWidget {
             subtitle: Text('Workspace: ${session.activeWorkspace?.name ?? '-'}'),
           ),
           const Divider(),
+          SwitchListTile(
+            secondary: const Icon(Icons.fingerprint),
+            title: const Text('Buka Kunci Biometrik'),
+            subtitle: Text(
+              _loadingBiometric
+                  ? 'Memeriksa dukungan perangkat...'
+                  : _biometricSupported
+                      ? 'Gunakan sidik jari / biometrik saat unlock'
+                      : 'Tidak tersedia di perangkat / browser ini',
+            ),
+            value: _biometricEnabled,
+            onChanged: (profile == null || _loadingBiometric || !_biometricSupported)
+                ? null
+                : (val) => _toggleBiometric(profile.id, val),
+          ),
           ListTile(
             leading: const Icon(Icons.pin),
             title: const Text('Ganti PIN'),
             onTap: profile == null
                 ? null
-                : () => _showChangePinDialog(context, ref, profile.id),
+                : () => _showChangePinDialog(context, profile.id),
           ),
           ListTile(
             leading: const Icon(Icons.lock),

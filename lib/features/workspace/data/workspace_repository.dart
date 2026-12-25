@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/database/database_provider.dart';
+import '../../../core/database/seed.dart';
 
 class WorkspaceException implements Exception {
   final String message;
@@ -15,7 +16,7 @@ class WorkspaceRepository {
   final AppDatabase _db;
   WorkspaceRepository(this._db);
 
-  /// Membuat workspace baru + insert owner sebagai member.
+  /// Membuat workspace baru + insert owner sebagai member + seed kategori bawaan.
   ///
   /// **Atomic transaction**: jika salah satu gagal, semua di-rollback.
   Future<Workspace> createWorkspace({
@@ -48,6 +49,7 @@ class WorkspaceRepository {
               joinedAt: DateTime.now(),
             ),
           );
+      await seedDefaultCategories(_db, id);
     });
     return (_db.select(_db.workspaces)..where((t) => t.id.equals(id)))
         .getSingle();
