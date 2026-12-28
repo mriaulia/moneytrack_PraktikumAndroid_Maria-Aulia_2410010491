@@ -17,6 +17,9 @@ import '../../features/profile/presentation/create_profile_screen.dart';
 import '../../features/profile/presentation/pin_setup_screen.dart';
 import '../../features/profile/presentation/pin_unlock_screen.dart';
 import '../../features/settings/presentation/profile_screen.dart';
+import '../../features/transactions/presentation/transaction_detail_screen.dart';
+import '../../features/transactions/presentation/transaction_form_screen.dart';
+import '../../features/transactions/presentation/transaction_list_screen.dart';
 import '../../features/workspace/presentation/create_workspace_screen.dart';
 
 class Routes {
@@ -31,6 +34,7 @@ class Routes {
 
   static const String home = '/home';
   static const String transactions = '/transactions';
+  static const String transactionNew = '/transactions/new';
   static const String budget = '/budget';
   static const String reports = '/reports';
   static const String profile = '/profile';
@@ -163,10 +167,20 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: Routes.transactions,
-                builder: (_, __) => const PlaceholderScreen(
-                  title: 'Transaksi',
-                  icon: Icons.receipt_long,
-                ),
+                builder: (_, __) => const TransactionListScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'new',
+                    builder: (_, state) => TransactionFormScreen(
+                      refundFrom: state.uri.queryParameters['refundFrom'],
+                    ),
+                  ),
+                  GoRoute(
+                    path: ':id',
+                    builder: (_, state) =>
+                        TransactionDetailScreen(id: state.pathParameters['id']!),
+                  ),
+                ],
               ),
             ],
           ),
