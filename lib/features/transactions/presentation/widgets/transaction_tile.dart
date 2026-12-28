@@ -9,146 +9,115 @@ import '../../domain/transaction_type.dart';
 
 class TransactionTile extends StatelessWidget {
   final Transaction transaction;
-  final Category? category;
   final Account? sourceAccount;
   final Account? destinationAccount;
-  final VoidCallback onTap;
+  final Category? category;
+  final VoidCallback? onTap;
 
   const TransactionTile({
     super.key,
     required this.transaction,
-    this.category,
     this.sourceAccount,
     this.destinationAccount,
-    required this.onTap,
+    this.category,
+    this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final color = CategoryColors.fromValue(category?.color);
-    final icon = _iconFor(transaction.transactionType, category);
+    final type = transaction.transactionType;
+    final dateText = _formatDateLabel(transaction.transactionDate);
+
+    final (title, subtitle, amountText, amountColor, leadingIcon, leadingColor) =
+        switch (type) {
+      TransactionType.transfer => (
+          'Transfer',
+          '${sourceAccount?.name ?? '?'} → ${destinationAccount?.name ?? '?'} • $dateText',
+          CurrencyFormatter.format(transaction.amount),
+          theme.colorScheme.onSurface,
+          Icons.swap_horiz,
+          theme.colorScheme.primary,
+        ),
+      TransactionType.income => (
+          category?.name ?? 'Pemasukan',
+          '${sourceAccount?.name ?? '?'} • $dateText',
+          '+${CurrencyFormatter.format(transaction.amount)}',
+          Colors.teal.shade700,
+          category != null
+              ? CategoryIcons.fromName(category!.icon)
+              : Icons.arrow_downward,
+          category != null
+              ? CategoryColors.fromValue(category!.color)
+              : Colors.teal.shade700,
+        ),
+      TransactionType.expense => (
+          category?.name ?? 'Pengeluaran',
+          '${sourceAccount?.name ?? '?'} • $dateText',
+          '-${CurrencyFormatter.format(transaction.amount)}',
+          Colors.red.shade700,
+          category != null
+              ? CategoryIcons.fromName(category!.icon)
+              : Icons.arrow_upward,
+          category != null
+              ? CategoryColors.fromValue(category!.color)
+              : Colors.red.shade700,
+        ),
+      TransactionType.refund => (
+          'Refund • ${category?.name ?? 'Pengeluaran'}',
+          '${sourceAccount?.name ?? '?'} • $dateText',
+          '+${CurrencyFormatter.format(transaction.amount)}',
+          Colors.blue.shade700,
+          Icons.replay,
+          Colors.blue.shade700,
+        ),
+      _ => (
+          TransactionType.label(type),
+          '${sourceAccount?.name ?? '?'} • $dateText',
+          CurrencyFormatter.format(transaction.amount),
+          theme.colorScheme.onSurface,
+          Icons.tune,
+          theme.colorScheme.secondary,
+        ),
+    };
 
     return Card(
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
+      margin: EdgeInsets.zero,
+      child: ListTile(
         onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(icon, color: color, size: 22),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      _title(),
-                      style: theme.textTheme.titleSmall,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '${_accountText()} • ${_date()}',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                _amountText(),
-                style: theme.textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: _amountColor(theme),
-                ),
-              ),
-            ],
+        leading: CircleAvatar(
+          backgroundColor: leadingColor.withValues(alpha: 0.12),
+          foregroundColor: leadingColor,
+          child: Icon(leadingIcon, size: 20),
+        ),
+        title: Text(
+          title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        subtitle: Text(
+          subtitle,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        trailing: Text(
+          amountText,
+          style: theme.textTheme.titleSmall?.copyWith(
+            color: amountColor,
+            fontWeight: FontWeight.w600,
           ),
         ),
       ),
     );
   }
 
-  String _title() {
-    if (transaction.description?.isNotEmpty == true) {
-      return transaction.description!;
-    }
-    if (category != null) return category!.name;
-    return TransactionType.label(transaction.transactionType);
-  }
-
-  String _accountText() {
-    final src = sourceAccount?.name ?? '?';
-    if (transaction.transactionType == TransactionType.transfer) {
-      return '$src → ${destinationAccount?.name ?? '?'}';
-    }
-    return src;
-  }
-
-  String _date() {
+  String _formatDateLabel(DateTime dt) {
     final now = DateTime.now();
-    final d = transaction.transactionDate;
-    if (d.year == now.year && d.month == now.month && d.day == now.day) {
-      return 'Hari ini';
-    }
-    return DateFormat('d MMM yyyy', 'id_ID').format(d);
-  }
-
-  String _amountText() {
-    final amt = CurrencyFormatter.format(transaction.amount);
-    switch (transaction.transactionType) {
-      case TransactionType.income:
-        return '+$amt';
-      case TransactionType.expense:
-        return '-$amt';
-      case TransactionType.refund:
-        return '↺$amt';
-      case TransactionType.transfer:
-        return amt;
-      case TransactionType.adjustment:
-        return '±$amt';
-      default:
-        return amt;
-    }
-  }
-
-  Color? _amountColor(ThemeData theme) {
-    switch (transaction.transactionType) {
-      case TransactionType.income:
-      case TransactionType.refund:
-        return theme.colorScheme.primary;
-      case TransactionType.expense:
-        return theme.colorScheme.error;
-      default:
-        return null;
-    }
-  }
-
-  IconData _iconFor(String type, Category? cat) {
-    switch (type) {
-      case TransactionType.transfer:
-        return Icons.swap_horiz;
-      case TransactionType.refund:
-        return Icons.replay;
-      case TransactionType.adjustment:
-        return Icons.tune;
-      default:
-        return CategoryIcons.fromName(cat?.icon);
-    }
+    final local = dt.toLocal();
+    final isToday = local.year == now.year &&
+        local.month == now.month &&
+        local.day == now.day;
+    if (isToday) return 'Hari ini';
+    return DateFormat('dd MMM yyyy', 'id_ID').format(local);
   }
 }

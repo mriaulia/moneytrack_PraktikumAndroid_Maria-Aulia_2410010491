@@ -49,6 +49,7 @@ class AccountPicker extends ConsumerWidget {
         return DropdownButtonFormField<String>(
           key: ValueKey('account_${label}_${selected?.account.id ?? ''}'),
           initialValue: selected?.account.id,
+          isExpanded: true,
           decoration: InputDecoration(
             labelText: label,
             prefixIcon: Icon(
@@ -65,12 +66,14 @@ class AccountPicker extends ConsumerWidget {
                 children: [
                   Icon(type.icon, size: 18),
                   const SizedBox(width: 8),
-                  Expanded(
+                  Flexible(
+                    fit: FlexFit.tight,
                     child: Text(
                       ab.account.name,
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
+                  const SizedBox(width: 8),
                   Text(
                     CurrencyFormatter.compact(ab.balance),
                     style: Theme.of(context).textTheme.bodySmall,

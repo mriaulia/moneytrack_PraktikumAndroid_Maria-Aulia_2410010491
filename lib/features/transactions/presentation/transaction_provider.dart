@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../profile/presentation/auth_provider.dart';
@@ -7,6 +10,8 @@ import '../domain/transaction_type.dart';
 
 /// Filter transaksi aktif.
 class TransactionFilter {
+  static const String prefsKey = 'moneytrack_tx_filter_v1';
+
   final DateTime? from;
   final DateTime? to;
   final String? accountId;
@@ -48,11 +53,72 @@ class TransactionFilter {
       accountId != null ||
       categoryId != null ||
       type != null;
+
+  Map<String, dynamic> toJson() => {
+        'from': from?.toIso8601String(),
+        'to': to?.toIso8601String(),
+        'accountId': accountId,
+        'categoryId': categoryId,
+        'type': type,
+      };
+
+  factory TransactionFilter.fromJson(Map<String, dynamic> json) {
+    DateTime? parseDate(dynamic v) =>
+        v is String && v.isNotEmpty ? DateTime.tryParse(v) : null;
+
+    return TransactionFilter(
+      from: parseDate(json['from']),
+      to: parseDate(json['to']),
+      accountId: json['accountId'] as String?,
+      categoryId: json['categoryId'] as String?,
+      type: json['type'] as String?,
+    );
+  }
+
+  Future<void> saveToPrefs() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(prefsKey, jsonEncode(toJson()));
+  }
+
+  static Future<TransactionFilter> loadFromPrefs() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(prefsKey);
+    if (raw == null || raw.isEmpty) return const TransactionFilter();
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is Map<String, dynamic>) {
+        return TransactionFilter.fromJson(decoded);
+      }
+    } catch (_) {}
+    return const TransactionFilter();
+  }
+}
+
+class TransactionFilterNotifier extends StateNotifier<TransactionFilter> {
+  TransactionFilterNotifier() : super(const TransactionFilter()) {
+    _hydrate();
+  }
+
+  Future<void> _hydrate() async {
+    final loaded = await TransactionFilter.loadFromPrefs();
+    state = loaded;
+  }
+
+  Future<void> setFilter(TransactionFilter next) async {
+    state = next;
+    await next.saveToPrefs();
+  }
+
+  Future<void> reset() async {
+    const empty = TransactionFilter();
+    state = empty;
+    await empty.saveToPrefs();
+  }
 }
 
 final transactionFilterProvider =
-    StateProvider.autoDispose<TransactionFilter>(
-  (_) => const TransactionFilter(),
+    StateNotifierProvider.autoDispose<TransactionFilterNotifier, TransactionFilter>(
+  (_) => TransactionFilterNotifier(),
 );
 
 final transactionsProvider = StreamProvider.autoDispose<List<Transaction>>((ref) {

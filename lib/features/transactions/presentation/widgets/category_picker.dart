@@ -42,6 +42,7 @@ class CategoryPicker extends ConsumerWidget {
         return DropdownButtonFormField<String>(
           key: ValueKey('category_${type}_${selected?.id ?? ''}'),
           initialValue: selected?.id,
+          isExpanded: true,
           decoration: InputDecoration(
             labelText: label,
             prefixIcon: selected != null
@@ -63,7 +64,8 @@ class CategoryPicker extends ConsumerWidget {
                     color: color,
                   ),
                   const SizedBox(width: 8),
-                  Expanded(
+                  Flexible(
+                    fit: FlexFit.tight,
                     child: Text(c.name, overflow: TextOverflow.ellipsis),
                   ),
                 ],
